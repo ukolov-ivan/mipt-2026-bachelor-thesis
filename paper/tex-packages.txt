@@ -1,0 +1,43 @@
+cmap
+# Russian localization for babel
+babel-russian
+# Cyrillic font definitions
+lh
+# scalable Type 1 fonts, mathtext and the T2A font encoding definitions
+cyrillic
+t2
+
+# font needed by default in some plots
+rsfs
+# mathptmx
+psnfss
+cm-super
+# Russian hyphenation support
+hyphen-russian ruhyphen
+# Rendering text with matplotlib
+type1cm
+
+amsmath
+amsfonts
+hyperref
+
+beamer
+# For manual external (image) compilation
+standalone
+
+graphics
+pgf
+pgfplots
+# For some plots
+dvipng
+
+booktabs
+autobreak
+breqn
+tools
+geometry
+setspace
+
+underscore
+ragged2e
+titlesec

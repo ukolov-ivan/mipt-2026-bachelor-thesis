@@ -1,0 +1,15 @@
+.git
+**/.venv
+.gitignore
+.gitmodules
+
+**/.ipynb_checkpoints
+**/.vscode
+
+*.yml
+.dockerignore
+
+*.md
+
+paper/build
+src/out

@@ -1,0 +1,7 @@
+{
+  "name": "paper",
+  "build": { "dockerfile": "../../Dockerfile", "target": "paper-toolchain", "context": "../.." },
+  "customizations": { "vscode": { "extensions": ["james-yu.latex-workshop"] } },
+  "workspaceMount": "source=${localWorkspaceFolder},target=/workspace,type=bind",
+  "workspaceFolder": "/workspace/paper"
+}
