@@ -32,7 +32,7 @@ COPY paper/tex-packages.txt /tmp/
 RUN tlmgr option repository "$TEXLIVE_MIRROR/systems/texlive/tlnet" \
  && tlmgr update --self \
  && tlmgr update texlive-scripts \
- # tlmgr is not very goog at managing
+    # See https://ns2.tug.org/pipermail/tex-live-commits/2026-September/039031.html#1
  && TEXLIVE_PREFETCH=0 tlmgr install --prefetch=0 $(grep -v '^\s*#' /tmp/tex-packages.txt) || ( \
         # debug  
         cat /root/.TinyTeX/texmf-var/web2c/tlmgr.log; \
