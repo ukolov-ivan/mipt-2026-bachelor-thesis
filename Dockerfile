@@ -32,12 +32,13 @@ COPY paper/tex-packages.txt /tmp/
 RUN tlmgr option repository "$TEXLIVE_MIRROR/systems/texlive/tlnet" \
  && tlmgr update --self \
  && tlmgr update texlive-scripts \
- && tlmgr install $(grep -v '^\s*#' /tmp/tex-packages.txt) || ( \
+ # tlmgr is not very goog at managing
+ && TEXLIVE_PREFETCH=0 tlmgr install --prefetch=0 $(grep -v '^\s*#' /tmp/tex-packages.txt) || ( \
         # debug  
         cat /root/.TinyTeX/texmf-var/web2c/tlmgr.log; \
         find /root/.TinyTeX/texmf-var/web2c -name "*.log" -exec tail -n 50 {} +; \
         exit 1 \
-    )\
+    ) \
  && tlmgr path add
 
 
