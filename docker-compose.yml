@@ -1,0 +1,35 @@
+services:
+  paper:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: paper-toolchain
+      args:
+        TEXLIVE_MIRROR: ${TEXLIVE_MIRROR:-https://mirror.ctan.org}
+        USER_UID: ${UID:-1000}
+        USER_GID: ${GID:-1000}
+    volumes:
+      - type: bind
+        source: paper
+        target: /workspace/paper
+      - type: bind
+        source: src/out
+        target: /workspace/src/out
+    working_dir: /workspace/paper
+    profiles: [paper]
+    command: bash
+  src:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: python-toolchain
+      args:
+        USER_UID: ${UID:-1000}
+        USER_GID: ${GID:-1000}
+    volumes:
+      - type: bind
+        source: src
+        target: /workspace/src
+    working_dir: /workspace/src
+    profiles: [src]
+    command: bash

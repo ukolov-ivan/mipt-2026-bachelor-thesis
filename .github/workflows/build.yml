@@ -1,0 +1,128 @@
+name: Build and publish
+
+on:
+  push:
+    branches: [main]
+    # branches: [main, publication]
+    paths: ['src/**', 'paper/**', '.github/workflows/build.yml', 'Dockerfile']
+  pull_request:
+    branches: [main]
+    # branches: [main, publication]
+    paths: ['src/**', 'paper/**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  detect:
+    runs-on: ubuntu-latest
+    outputs:
+      src:   ${{ steps.f.outputs.src }}
+      paper: ${{ steps.f.outputs.paper }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - uses: dorny/paths-filter@v3
+        id: f
+        with:
+          filters: |
+            src:   'src/**'
+            paper: 'paper/**'
+
+  code:
+    needs: detect
+    if: |
+      needs.detect.outputs.src == 'true' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: Dockerfile
+          target: python-toolchain
+          load: true
+          tags: python-toolchain:latest
+          cache-from: type=gha,scope=python
+          cache-to:   type=gha,mode=max,scope=python
+
+      - name: Run codegen
+        run: |
+          docker run --rm \
+            -v "$PWD/src:/workspace/src" \
+            -w /workspace/src \
+            python-toolchain:latest \
+            make codegen
+
+      - name: Save out/ to cache
+        uses: actions/cache/save@v4
+        with:
+          path: src/out
+          key: src-out-${{ hashFiles('src/**') }}/
+
+  paper:
+    needs: [detect, code]
+    if: |
+      always() &&
+      (needs.code.result == 'success' || needs.code.result == 'skipped') &&
+      (needs.detect.outputs.src == 'true'
+        || needs.detect.outputs.paper == 'true'
+        || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      # Same-workflow hit: code just saved this key.
+      # Paper-only change: restored from a prior main/PR run.
+      - name: Restore out/
+        uses: actions/cache/restore@v4
+        with:
+          path: src/out
+          key: src-out-${{ hashFiles('src/**') }}
+          fail-on-cache-miss: true
+
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: Dockerfile
+          target: paper-toolchain
+          load: true
+          tags: paper-toolchain:latest
+          cache-from: type=gha,scope=paper
+          cache-to:   type=gha,mode=max,scope=paper
+
+      - name: Compile paper and convert to Word
+        # env:
+        #   PAPER_ENV: ${{ github.ref == 'refs/heads/publication' && 'journal' || 'preprint' }}
+        run: |
+          docker run --rm \
+            -e PAPER_ENV \
+            -v "$PWD/paper:/workspace/paper" \
+            -v "$PWD/src/out:/workspace/src/out" \
+            -w /workspace/paper \
+            paper-toolchain:latest \
+            make main-pdf defense-presentation-pdf main-word
+
+      - name: Upload paper artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: paper-${{ github.ref_name }}-${{ github.sha }}
+          if-no-files-found: error
+          retention-days: 30
+          path: |
+            paper/build/diploma.pdf
+            paper/build/defence-presentation.pdf
+            paper/build/main.docx
