@@ -22,8 +22,9 @@ jobs:
   detect:
     runs-on: ubuntu-latest
     outputs:
-      src:   ${{ steps.f.outputs.src }}
-      paper: ${{ steps.f.outputs.paper }}
+      src:      ${{ steps.f.outputs.src }}
+      paper:    ${{ steps.f.outputs.paper }}
+      out-key:  ${{ steps.k.outputs.key }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -34,6 +35,8 @@ jobs:
           filters: |
             src:   'src/**'
             paper: 'paper/**'
+      - id: k
+        run: echo "key=src-out-${{ hashFiles('src/**') }}" >> "$GITHUB_OUTPUT"
 
   code:
     needs: detect
@@ -68,7 +71,7 @@ jobs:
         uses: actions/cache/save@v4
         with:
           path: src/out
-          key: src-out-${{ hashFiles('src/**') }}/
+          key: ${{ needs.detect.outputs.out-key }}
 
   paper:
     needs: [detect, code]
@@ -91,7 +94,7 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: src/out
-          key: src-out-${{ hashFiles('src/**') }}
+          key: ${{ needs.detect.outputs.out-key }}
           fail-on-cache-miss: true
 
       - uses: docker/build-push-action@v6
