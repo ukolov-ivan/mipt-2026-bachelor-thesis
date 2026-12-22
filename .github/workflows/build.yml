@@ -25,6 +25,8 @@ jobs:
       src:      ${{ steps.f.outputs.src }}
       paper:    ${{ steps.f.outputs.paper }}
       out-key:  ${{ steps.k.outputs.key }}
+      ref:     ${{ steps.meta.outputs.ref }}
+      sha7:    ${{ steps.meta.outputs.sha7 }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -37,6 +39,15 @@ jobs:
             paper: 'paper/**'
       - id: k
         run: echo "key=src-out-${{ hashFiles('src/**') }}" >> "$GITHUB_OUTPUT"
+      - id: meta
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            ref="pr-${{ github.event.pull_request.number }}"
+          else
+            ref="$(printf '%s' '${{ github.ref_name }}' | tr '/' '-')"
+          fi
+          echo "ref=$ref"           >> "$GITHUB_OUTPUT"
+          echo "sha7=${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
 
   code:
     needs: detect
@@ -72,6 +83,14 @@ jobs:
         with:
           path: src/out
           key: ${{ needs.detect.outputs.out-key }}
+
+      - name: Upload notebook artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: notebooks-${{ needs.detect.outputs.ref }}-${{ needs.detect.outputs.sha7 }}
+          path: |
+            src/sym.ipynb
+            src/advect.ipynb
 
   paper:
     needs: [detect, code]
@@ -122,7 +141,7 @@ jobs:
       - name: Upload paper artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: paper-${{ github.ref_name }}-${{ github.sha }}
+          name: paper-${{ needs.detect.outputs.ref }}-${{ needs.detect.outputs.sha7 }}
           if-no-files-found: error
           retention-days: 30
           path: |
